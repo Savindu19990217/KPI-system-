@@ -1,0 +1,105 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nawaloka Branch KPI</title>
+<style>
+:root{--ink:#14304a;--bg:#eef3f7;--card:#fff;--p:#6d4bb5;--g:#e3a21a;--b:#2b8fcb;--r:#c8394b;--ok:#23865a}
+body{margin:0;font:15px/1.5 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:14px 20px;border-bottom:6px solid;border-image:linear-gradient(90deg,var(--p) 25%,var(--g) 0 50%,var(--b) 0 75%,var(--r) 0) 1}
+main{max-width:980px;margin:auto;padding:16px}
+nav button{margin:0 6px 8px 0;background:var(--card);color:var(--ink)}nav .on{background:var(--ink);color:#fff}
+button,input,select,textarea{font:inherit;padding:8px 12px;border:1px solid #b8c6d3;border-radius:6px}
+button{background:var(--p);color:#fff;cursor:pointer}
+.c{background:var(--card);padding:16px;border-radius:10px;margin:12px 0;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.k{border-top:6px solid var(--ok)}.k.bad{border-color:var(--r)}.k b{font-size:30px;display:block}
+.bar{display:flex;gap:8px;align-items:center;margin:4px 0}.bar span{width:130px}.bar i{height:16px;background:var(--b);border-radius:3px}
+.banner{background:linear-gradient(120deg,var(--p),var(--b));color:#fff;text-align:center;padding:28px;border-radius:12px}.banner h2{font:700 34px Georgia,serif;margin:4px}
+table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid #dde5ec;text-align:left}
+label{display:block;margin:8px 0}
+@media print{header,nav,.np{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{break-after:page}}
+</style></head><body>
+<header><strong>Nawaloka Laboratories</strong> Branch KPI monitoring <span id="who"></span></header><main id="app">Loading…</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// PASTE YOUR FIREBASE CONFIG HERE
+const CONFIG={apiKey:"AIzaSyClaOnXm4w8MdC4f2ZTXm-OupSjNKuTcjA",authDomain:"kpi-system-bd77a.firebaseapp.com",projectId:"kpi-system-bd77a",appId:"1:1086094691501:web:4498f63a7acfc7f91cca24"};
+
+const BR=["Wennappuwa","Seeduwa","Ragama","Anuradhapura","Medawachchiya","Kandy","Batticaloa","Homagama","Galle","Matara"];
+const DEF={eqa:["EQA PT compliance %",80,"high",25,"ratio",0,false],iqc:["IQC chart submission %",50,"high",15,"ratio",2,true],
+maint:["Daily maintenance submissions",10,"high",15,"num",0,false],kit:["Kit lot verification %",100,"high",15,"ratio",0,false],
+brk:["Machine breakdown hours",2,"lt",10,"num",0,false],reag:["Reagent non-availability",0,"low",10,"num",0,false],
+comp:["Customer complaints",0,"low",10,"num",0,false],prick:["Needle prick injuries",0,"low",0,"num",0,false]};
+const $=id=>document.getElementById(id), app=$("app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const now=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+let db,auth,me,D={},month=now(),branch=BR[0],tab="Dashboard";
+
+if(!CONFIG.apiKey){app.textContent="Add your Firebase config inside index.html to start."}
+else{firebase.initializeApp(CONFIG);db=firebase.firestore();auth=firebase.auth();
+const fb=new URLSearchParams(location.search).get("fb");
+if(BR.includes(fb))feedbackPage(fb);else auth.onAuthStateChanged(async u=>{
+ if(!u)return loginPage();
+ try{const s=await db.doc("users/"+u.uid).get();if(!s.exists)throw Error("This account has no role yet.");
+ me={...s.data(),uid:u.uid};if(me.role==="branch")branch=me.branch;await load();render()}
+ catch(e){app.textContent=e.message;auth.signOut()}})}
+
+function loginPage(){$("who").textContent="";app.innerHTML=`<div class="c"><h2>Sign in</h2><label>Email <input id="em" type="email"></label><label>Password <input id="pw" type="password"></label><button id="go">Sign in</button> <p id="msg"></p></div>`;
+$("go").onclick=()=>auth.signInWithEmailAndPassword($("em").value,$("pw").value).catch(()=>$("msg").textContent="Wrong email or password, or no connection.")}
+
+function feedbackPage(b){app.innerHTML=`<div class="c"><h2>How was your visit to our ${b} branch?</h2><label>Rating <select id="rt"><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Fair</option><option value="2">★★ Poor</option><option value="1">★ Very poor</option></select></label><label>Comment (please do not write medical details)<br><textarea id="cm" maxlength="400" rows="4"></textarea></label><button id="send">Send feedback</button></div>`;
+$("send").onclick=async()=>{try{await db.collection("feedback").add({branch:b,rating:+$("rt").value,comment:$("cm").value,month:now()});app.textContent="Thank you. Your feedback was sent."}catch(e){alert("Could not send. Please try again.")}}}
+
+async function load(){
+ const staff=me.role!=="branch";
+ const get=async(n,own)=>{let q=db.collection(n);if(own&&!staff)q=q.where("branch","==",me.branch);return Object.fromEntries((await q.get()).docs.map(d=>[d.id,d.data()]))};
+ for(const n of ["kpis","banners","wishes"])D[n]=await get(n);
+ for(const n of ["entries","adminvals","feedback"])D[n]=await get(n,true);
+ if(me.role==="admin"&&!Object.keys(D.kpis).length){for(const [id,a] of Object.entries(DEF)){const [name,target,better,w,mode,den,admin]=a;await db.doc("kpis/"+id).set({name,target,better,w,mode,den,admin})}D.kpis=await get("kpis")}
+}
+const vals=(b,m)=>({...(D.entries[m+"_"+b]||{}).v,...(D.adminvals[m+"_"+b]||{}).v});
+function value(k,x){if(x==null)return null;if(k.mode!=="ratio")return x;const den=k.den||x[1];return den?Math.round(x[0]/den*100):null}
+const met=(k,v)=>k.better==="high"?v>=k.target:k.better==="lt"?v<k.target:v<=k.target;
+function score(b,m){const v=vals(b,m);let s=0,t=0;for(const [id,k] of Object.entries(D.kpis)){if(!k.w)continue;const x=v[id],n=value(k,x);if(x!=null&&n==null)continue;t+=k.w;if(n==null)continue;
+ s+=k.w*(met(k,n)?1:k.better==="high"?Math.min(1,n/k.target):k.target?Math.min(1,k.target/n):Math.max(0,1-n*.25))}return t?Math.round(s/t*100):0}
+const ok=(b,m)=>(D.entries[m+"_"+b]||{}).approved;
+const bar=(l,n)=>`<div class="bar"><span>${l}</span><i style="width:${n*.55}%"></i>${n}</div>`;
+const ranking=m=>BR.filter(b=>ok(b,m)).map(b=>[b,score(b,m)]).sort((a,c)=>c[1]-a[1]);
+
+function cards(b,m){const v=vals(b,m);return `<div class="grid">`+Object.entries(D.kpis).map(([id,k])=>{const n=value(k,v[id]);return `<div class="c ${n==null?"":"k "+(met(k,n)?"":"bad")}">${esc(k.name)}<b>${n??"–"}</b>Target ${k.better==="lt"?"below ":""}${k.target}<br>${n==null?"No data":met(k,n)?"✔ Met":"✖ Not met"}</div>`}).join("")+`</div>`}
+function trend(b){const [y,mo]=month.split("-").map(Number);let h="";for(let i=5;i>=0;i--){const d=new Date(y,mo-1-i),m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(D.entries[m+"_"+b])h+=bar(m,score(b,m))}return `<div class="c"><h3>${b}: score over 6 months</h3>${h||"No data yet."}</div>`}
+function comments(b){const f=Object.values(D.feedback).filter(x=>x.branch===b&&x.month===month);return `<div class="c"><h3>Patient feedback</h3>${f.length?`Average ${(f.reduce((s,x)=>s+x.rating,0)/f.length).toFixed(1)} of 5 from ${f.length}`+f.filter(x=>x.comment).map(x=>`<p>${"★".repeat(x.rating)} ${esc(x.comment)}</p>`).join(""):"No feedback this month."}</div>`}
+
+const V={
+Dashboard(){let h="";if(me.role!=="branch")h+=`<div class="c"><h3>Branch ranking (approved data)</h3>${ranking(month).map(r=>bar(...r)).join("")||"Nothing approved yet."}</div><div class="c"><h3>KPI comparison: branches meeting target</h3>`+Object.entries(D.kpis).map(([id,k])=>bar(esc(k.name),(()=>{const a=BR.filter(b=>ok(b,month)).map(b=>value(k,vals(b,month)[id])).filter(n=>n!=null);return a.length?Math.round(a.filter(n=>met(k,n)).length/a.length*100):0})())).join("")+"</div>";
+ return h+`<h3>${branch}: score ${score(branch,month)}/100 ${ok(branch,month)?"(approved)":"(not approved)"}</h3>`+cards(branch,month)+trend(branch)+comments(branch)},
+"Enter data"(){const adm=me.role==="admin",v=vals(branch,month),lock=!adm&&ok(branch,month);
+ return `<div class="c"><h3>${branch}, ${month}</h3>`+Object.entries(D.kpis).filter(([,k])=>adm||!k.admin).map(([id,k])=>{const x=v[id],inp=(i,val)=>`<input type="number" min="0" step="any" style="width:90px" data-k="${id}" data-i="${i}" value="${val??""}" ${lock?"disabled":""}>`;return `<label>${esc(k.name)}<br>${k.mode==="ratio"?(k.den?inp(0,x?.[0])+" of "+k.den:"Passed or verified "+inp(0,x?.[0])+" of total "+inp(1,x?.[1])):inp(0,x)}</label>`}).join("")+(lock?"Approved and locked.":`<button data-a="save">Save data</button>`)+(adm?` <button data-a="approve">${ok(branch,month)?"Remove approval":"Save and approve"}</button>`:"")+"</div>"},
+KPIs(){return `<div class="c"><table><tr><th>KPI<th>Target<th>Weight<th></tr>${Object.entries(D.kpis).map(([id,k])=>`<tr><td>${esc(k.name)}<td>${k.target}<td>${k.w}<td><button data-a="del" data-id="${id}">Delete</button>`).join("")}</table></div><div class="c"><h3>Register a KPI</h3><input id="kn" placeholder="Name"> <input id="kt" type="number" placeholder="Target"> <input id="kw" type="number" placeholder="Weight"> <select id="kb"><option value="high">Higher is better</option><option value="low">Lower is better</option></select> <select id="ka"><option value="">Branch enters</option><option value="1">Admin enters</option></select> <button data-a="add">Register KPI</button></div>`},
+Banners(){const n=D.banners[month],r=ranking(month),e=r.map(([b])=>[b,value(D.kpis.eqa||{},vals(b,month).eqa)]).filter(x=>x[1]!=null).sort((a,c)=>c[1]-a[1])[0];
+ let h=n?`<div class="banner"><h2>🏆 ${n.lab}</h2>Best lab of ${month} with ${n.score}/100<h2>🎯 ${n.eqaLab}</h2>Best EQA performance, ${n.eqa}%<p>${esc(n.msg)}</p></div><div class="c"><h3>Wishes</h3>${Object.values(D.wishes).filter(w=>w.month===month).map(w=>`<p><b>${esc(w.by)}:</b> ${esc(w.text)}</p>`).join("")}<input id="wt" maxlength="200" placeholder="Write your wish"> <button data-a="wish">Send wish</button></div>`:`<div class="c">No banner published for ${month}.</div>`;
+ if(me.role==="admin")h+=r.length&&e?`<div class="c">Leader: ${r[0][0]}. EQA leader: ${e[0]}.<br><input id="bm" placeholder="Your message"> <button data-a="pub" data-l="${r[0][0]}" data-s="${r[0][1]}" data-e="${e[0]}" data-q="${e[1]}">Publish banner</button></div>`:`<div class="c">Approve branch data (with EQA) to publish.</div>`;return h},
+Report(){const list=me.role==="branch"?[branch]:ranking(month).map(r=>r[0]);return `<button class="np" data-a="print">Print or save as PDF</button><div class="page banner"><h2>The KPI Review</h2>${month}<br>Nawaloka Laboratories</div>`+list.map(b=>`<div class="page"><div class="banner"><h2>${b}</h2>Score ${score(b,month)}/100${ok(b,month)?"":" (provisional)"}</div>${cards(b,month)}${trend(b)}</div>`).join("")},
+"Feedback QR"(){return `<div class="grid">${BR.map(b=>`<div class="c"><h3>${b}</h3><div class="qr" data-b="${b}"></div></div>`).join("")}</div>`}
+};
+function render(){const r=me.role,tabs=r==="admin"?Object.keys(V):r==="manager"?["Dashboard","Report","Banners"]:["Dashboard","Enter data","Report","Banners"];
+$("who").innerHTML=`, ${r==="branch"?me.branch:r}`;
+app.innerHTML=`<nav>${tabs.map(t=>`<button data-t="${t}" class="${t===tab?"on":""}">${t}</button>`).join("")}<button data-a="out">Sign out</button></nav><div class="np"><input type="month" id="mo" value="${month}"> ${r!=="branch"?`<select id="bs">${BR.map(b=>`<option ${b===branch?"selected":""}>${b}</option>`).join("")}</select>`:""}</div>${V[tab]()}`;
+$("mo").onchange=e=>{month=e.target.value||now();render()};if($("bs"))$("bs").onchange=e=>{branch=e.target.value;render()};
+document.querySelectorAll(".qr").forEach(el=>window.QRCode&&new QRCode(el,{text:location.href.split("?")[0]+"?fb="+el.dataset.b,width:150,height:150}))}
+
+app.addEventListener("click",async e=>{const d=e.target.dataset;if(d.t){tab=d.t;return render()}const a=d.a;if(!a)return;
+if(a==="out"){tab="Dashboard";return auth.signOut()}if(a==="print")return print();
+const id=month+"_"+branch;
+try{
+ if(a==="save"||a==="approve"){const raw={};document.querySelectorAll("[data-k]").forEach(i=>{if(i.value!=="")(raw[i.dataset.k]??=[])[i.dataset.i]=+i.value});
+  const pub={},adm={};for(const [k,x] of Object.entries(raw)){const K=D.kpis[k];if(K.mode==="ratio"){const den=K.den||x[1];if(x[0]==null||den==null||x[0]>den)throw Error("Check the numbers for "+K.name)}(K.admin?adm:pub)[k]=K.mode==="ratio"?(K.den?[x[0]]:[x[0],x[1]]):x[0]}
+  const approved=a==="approve"?!ok(branch,month):!!ok(branch,month);
+  await db.doc("entries/"+id).set({branch,month,v:pub,approved});if(me.role==="admin")await db.doc("adminvals/"+id).set({branch,month,v:adm})}
+ if(a==="add"){const name=$("kn").value.trim();if(!name||$("kt").value==="")throw Error("Enter a name and target.");await db.collection("kpis").add({name,target:+$("kt").value,w:+$("kw").value||0,better:$("kb").value,mode:"num",den:0,admin:!!$("ka").value})}
+ if(a==="del"){await db.doc("kpis/"+d.id).delete()}
+ if(a==="pub")await db.doc("banners/"+month).set({lab:d.l,score:+d.s,eqaLab:d.e,eqa:+d.q,msg:$("bm").value});
+ if(a==="wish"){const text=$("wt").value.trim();if(!text)return;await db.collection("wishes").add({month,text,by:me.role==="branch"?me.branch:me.role,uid:me.uid})}
+ await load();render()
+}catch(err){alert(err.message)}});
+</script></body></html>
