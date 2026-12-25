@@ -1,22 +1,32 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nawaloka Branch KPI</title>
 <style>
-:root{--ink:#14304a;--bg:#eef3f7;--card:#fff;--p:#6d4bb5;--g:#e3a21a;--b:#2b8fcb;--r:#c8394b;--ok:#23865a}
-body{margin:0;font:15px/1.5 "Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--ink);color:#fff;padding:14px 20px;border-bottom:6px solid;border-image:linear-gradient(90deg,var(--p) 25%,var(--g) 0 50%,var(--b) 0 75%,var(--r) 0) 1}
-main{max-width:980px;margin:auto;padding:16px}
-nav button{margin:0 6px 8px 0;background:var(--card);color:var(--ink)}nav .on{background:var(--ink);color:#fff}
-button,input,select,textarea{font:inherit;padding:8px 12px;border:1px solid #b8c6d3;border-radius:6px}
-button{background:var(--p);color:#fff;cursor:pointer}
-.c{background:var(--card);padding:16px;border-radius:10px;margin:12px 0;overflow-x:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.k{border-top:6px solid var(--ok)}.k.bad{border-color:var(--r)}.k b{font-size:30px;display:block}
-.bar{display:flex;gap:8px;align-items:center;margin:4px 0}.bar span{width:130px}.bar i{height:16px;background:var(--b);border-radius:3px}
-.banner{background:linear-gradient(120deg,var(--p),var(--b));color:#fff;text-align:center;padding:28px;border-radius:12px}.banner h2{font:700 34px Georgia,serif;margin:4px}
-table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid #dde5ec;text-align:left}
-label{display:block;margin:8px 0}
+:root{--ink:#102a43;--mute:#627d98;--bg:#f3f6fa;--card:#fff;--line:#d9e2ec;--p:#2457a6;--t:#0f8b8d;--r:#c0374a;--ok:#1f8a5b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 "Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(110deg,#0b2545,#13406f 60%,#0f8b8d);color:#fff;padding:22px max(16px,calc(50% - 524px));font-size:14px}
+header strong{display:block;font:700 26px Georgia,serif}
+main{max-width:1080px;margin:auto;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px}
+nav button{background:none;color:var(--mute);border:0;border-bottom:3px solid transparent;border-radius:0}
+nav .on{color:var(--p);border-color:var(--p);font-weight:700}
+button,input,select,textarea{font:inherit;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+button{background:var(--p);border-color:var(--p);color:#fff;cursor:pointer;font-weight:600}button:hover{filter:brightness(1.1)}
+:focus-visible{outline:3px solid var(--t);outline-offset:1px}
+h2,h3{font-family:Georgia,serif;margin:4px 0 12px}
+.c{background:var(--card);padding:20px;border:1px solid var(--line);border-radius:14px;margin:14px 0;overflow-x:auto}
+.form{max-width:460px;margin:30px auto}.form input,.form select,.form textarea{display:block;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.grid .c{margin:0}
+.k{border-left:6px solid var(--ok)}.k.bad{border-left-color:var(--r)}.k b{font:700 34px Georgia,serif;display:block;color:var(--ok)}.k.bad b{color:var(--r)}
+.hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.ring{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--t) calc(var(--v)*1%),var(--line) 0)}
+.ring span{width:86px;height:86px;border-radius:50%;background:#fff;display:grid;place-items:center;font:700 30px Georgia,serif}
+.bar{display:flex;gap:10px;align-items:center;margin:8px 0}.bar span{width:220px;flex:none}.bar i{height:14px;background:linear-gradient(90deg,var(--p),var(--t));border-radius:8px}
+.banner{background:linear-gradient(120deg,#0b2545,#2457a6,#0f8b8d);color:#fff;text-align:center;padding:36px;border-radius:16px;margin:14px 0}.banner h2{font-size:34px;margin:6px}
+table{border-collapse:collapse;width:100%}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left}
+label{display:block;margin:12px 0}
+@media(max-width:600px){.bar span{width:120px}}
 @media print{header,nav,.np{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{break-after:page}}
 </style></head><body>
-<header><strong>Nawaloka Laboratories</strong> Branch KPI monitoring <span id="who"></span></header><main id="app">Loading…</main>
+<header><strong>Nawaloka Laboratories</strong>Branch KPI monitoring <span id="who"></span></header><main id="app">Loading…</main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -33,7 +43,7 @@ comp:["Customer complaints",0,"low",10,"num",0,false],prick:["Needle prick injur
 const $=id=>document.getElementById(id), app=$("app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const now=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
-let db,auth,me,D={},month=now(),branch=BR[0],tab="Dashboard";
+let lastErr="",db,auth,me,D={},month=now(),branch=BR[0],tab="Dashboard";
 
 if(!CONFIG.apiKey){app.textContent="Add your Firebase config inside index.html to start."}
 else{firebase.initializeApp(CONFIG);db=firebase.firestore();auth=firebase.auth();
@@ -41,14 +51,14 @@ const fb=new URLSearchParams(location.search).get("fb");
 if(BR.includes(fb))feedbackPage(fb);else auth.onAuthStateChanged(async u=>{
  if(!u)return loginPage();
  try{const s=await db.doc("users/"+u.uid).get();if(!s.exists)throw Error("This account has no role yet.");
- me={...s.data(),uid:u.uid};if(me.role==="branch")branch=me.branch;await load();render()}
- catch(e){app.textContent=e.message;auth.signOut()}})}
+ me={...s.data(),uid:u.uid};if(!["admin","manager","branch"].includes(me.role))throw Error("Account setup: the role field is missing or misspelled.");if(me.role==="branch"){if(!BR.includes(me.branch))throw Error("Account setup: the branch field is missing or misspelled.");branch=me.branch}await load();render()}
+ catch(e){lastErr=e.message;auth.signOut()}})}
 
-function loginPage(){$("who").textContent="";app.innerHTML=`<div class="c"><h2>Sign in</h2><label>Email <input id="em" type="email"></label><label>Password <input id="pw" type="password"></label><button id="go">Sign in</button> <p id="msg"></p></div>`;
+function loginPage(){$("who").textContent="";app.innerHTML=`<div class="c form"><h2>Sign in</h2><label>Email <input id="em" type="email"></label><label>Password <input id="pw" type="password"></label><button id="go">Sign in</button> <p id="msg">${esc(lastErr)}</p></div>`;lastErr="";
 $("go").onclick=()=>auth.signInWithEmailAndPassword($("em").value,$("pw").value).catch(()=>$("msg").textContent="Wrong email or password, or no connection.")}
 
-function feedbackPage(b){app.innerHTML=`<div class="c"><h2>How was your visit to our ${b} branch?</h2><label>Rating <select id="rt"><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Fair</option><option value="2">★★ Poor</option><option value="1">★ Very poor</option></select></label><label>Comment (please do not write medical details)<br><textarea id="cm" maxlength="400" rows="4"></textarea></label><button id="send">Send feedback</button></div>`;
-$("send").onclick=async()=>{try{await db.collection("feedback").add({branch:b,rating:+$("rt").value,comment:$("cm").value,month:now()});app.textContent="Thank you. Your feedback was sent."}catch(e){alert("Could not send. Please try again.")}}}
+function feedbackPage(b){app.innerHTML=`<div class="c form"><h2>How was your visit to our ${b} branch?</h2><label>Your name <input id="nm" maxlength="80"></label><label>Reference No <input id="rf" maxlength="30" placeholder="Printed on your bill or report"></label><label>Rating <select id="rt"><option value="5">★★★★★ Excellent</option><option value="4">★★★★ Good</option><option value="3">★★★ Fair</option><option value="2">★★ Poor</option><option value="1">★ Very poor</option></select></label><label>Comment (please do not write medical details)<br><textarea id="cm" maxlength="400" rows="4"></textarea></label><button id="send">Send feedback</button></div>`;
+$("send").onclick=async()=>{try{await db.collection("feedback").add({branch:b,rating:+$("rt").value,comment:$("cm").value,name:$("nm").value.trim(),ref:$("rf").value.trim(),month:now()});app.textContent="Thank you. Your feedback was sent."}catch(e){alert("Could not send. Please try again.")}}}
 
 async function load(){
  const staff=me.role!=="branch";
@@ -68,11 +78,11 @@ const ranking=m=>BR.filter(b=>ok(b,m)).map(b=>[b,score(b,m)]).sort((a,c)=>c[1]-a
 
 function cards(b,m){const v=vals(b,m);return `<div class="grid">`+Object.entries(D.kpis).map(([id,k])=>{const n=value(k,v[id]);return `<div class="c ${n==null?"":"k "+(met(k,n)?"":"bad")}">${esc(k.name)}<b>${n??"–"}</b>Target ${k.better==="lt"?"below ":""}${k.target}<br>${n==null?"No data":met(k,n)?"✔ Met":"✖ Not met"}</div>`}).join("")+`</div>`}
 function trend(b){const [y,mo]=month.split("-").map(Number);let h="";for(let i=5;i>=0;i--){const d=new Date(y,mo-1-i),m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(D.entries[m+"_"+b])h+=bar(m,score(b,m))}return `<div class="c"><h3>${b}: score over 6 months</h3>${h||"No data yet."}</div>`}
-function comments(b){const f=Object.values(D.feedback).filter(x=>x.branch===b&&x.month===month);return `<div class="c"><h3>Patient feedback</h3>${f.length?`Average ${(f.reduce((s,x)=>s+x.rating,0)/f.length).toFixed(1)} of 5 from ${f.length}`+f.filter(x=>x.comment).map(x=>`<p>${"★".repeat(x.rating)} ${esc(x.comment)}</p>`).join(""):"No feedback this month."}</div>`}
+function comments(b){const f=Object.values(D.feedback).filter(x=>x.branch===b&&x.month===month);return `<div class="c"><h3>Patient feedback</h3>${f.length?`Average ${(f.reduce((s,x)=>s+x.rating,0)/f.length).toFixed(1)} of 5 from ${f.length}`+f.map(x=>`<p>${"★".repeat(x.rating)} <b>${esc(x.name||"No name")}</b>, Ref: ${esc(x.ref||"–")}<br>${esc(x.comment)}</p>`).join(""):"No feedback this month."}</div>`}
 
 const V={
 Dashboard(){let h="";if(me.role!=="branch")h+=`<div class="c"><h3>Branch ranking (approved data)</h3>${ranking(month).map(r=>bar(...r)).join("")||"Nothing approved yet."}</div><div class="c"><h3>KPI comparison: branches meeting target</h3>`+Object.entries(D.kpis).map(([id,k])=>bar(esc(k.name),(()=>{const a=BR.filter(b=>ok(b,month)).map(b=>value(k,vals(b,month)[id])).filter(n=>n!=null);return a.length?Math.round(a.filter(n=>met(k,n)).length/a.length*100):0})())).join("")+"</div>";
- return h+`<h3>${branch}: score ${score(branch,month)}/100 ${ok(branch,month)?"(approved)":"(not approved)"}</h3>`+cards(branch,month)+trend(branch)+comments(branch)},
+ return h+`<div class="c hero"><div class="ring" style="--v:${score(branch,month)}"><span>${score(branch,month)}</span></div><div><h2>${branch}</h2>Score out of 100 for ${month}<br>${ok(branch,month)?"✔ Approved":"Waiting for approval"}</div></div>`+cards(branch,month)+trend(branch)+comments(branch)},
 "Enter data"(){const adm=me.role==="admin",v=vals(branch,month),lock=!adm&&ok(branch,month);
  return `<div class="c"><h3>${branch}, ${month}</h3>`+Object.entries(D.kpis).filter(([,k])=>adm||!k.admin).map(([id,k])=>{const x=v[id],inp=(i,val)=>`<input type="number" min="0" step="any" style="width:90px" data-k="${id}" data-i="${i}" value="${val??""}" ${lock?"disabled":""}>`;return `<label>${esc(k.name)}<br>${k.mode==="ratio"?(k.den?inp(0,x?.[0])+" of "+k.den:"Passed or verified "+inp(0,x?.[0])+" of total "+inp(1,x?.[1])):inp(0,x)}</label>`}).join("")+(lock?"Approved and locked.":`<button data-a="save">Save data</button>`)+(adm?` <button data-a="approve">${ok(branch,month)?"Remove approval":"Save and approve"}</button>`:"")+"</div>"},
 KPIs(){return `<div class="c"><table><tr><th>KPI<th>Target<th>Weight<th></tr>${Object.entries(D.kpis).map(([id,k])=>`<tr><td>${esc(k.name)}<td>${k.target}<td>${k.w}<td><button data-a="del" data-id="${id}">Delete</button>`).join("")}</table></div><div class="c"><h3>Register a KPI</h3><input id="kn" placeholder="Name"> <input id="kt" type="number" placeholder="Target"> <input id="kw" type="number" placeholder="Weight"> <select id="kb"><option value="high">Higher is better</option><option value="low">Lower is better</option></select> <select id="ka"><option value="">Branch enters</option><option value="1">Admin enters</option></select> <button data-a="add">Register KPI</button></div>`},
@@ -83,7 +93,7 @@ Report(){const list=me.role==="branch"?[branch]:ranking(month).map(r=>r[0]);retu
 "Feedback QR"(){return `<div class="grid">${BR.map(b=>`<div class="c"><h3>${b}</h3><div class="qr" data-b="${b}"></div></div>`).join("")}</div>`}
 };
 function render(){const r=me.role,tabs=r==="admin"?Object.keys(V):r==="manager"?["Dashboard","Report","Banners"]:["Dashboard","Enter data","Report","Banners"];
-$("who").innerHTML=`, ${r==="branch"?me.branch:r}`;
+$("who").innerHTML=`, ${r==="branch"?me.branch:r==="manager"?"Admin 2 (view only)":"Admin"}`;
 app.innerHTML=`<nav>${tabs.map(t=>`<button data-t="${t}" class="${t===tab?"on":""}">${t}</button>`).join("")}<button data-a="out">Sign out</button></nav><div class="np"><input type="month" id="mo" value="${month}"> ${r!=="branch"?`<select id="bs">${BR.map(b=>`<option ${b===branch?"selected":""}>${b}</option>`).join("")}</select>`:""}</div>${V[tab]()}`;
 $("mo").onchange=e=>{month=e.target.value||now();render()};if($("bs"))$("bs").onchange=e=>{branch=e.target.value;render()};
 document.querySelectorAll(".qr").forEach(el=>window.QRCode&&new QRCode(el,{text:location.href.split("?")[0]+"?fb="+el.dataset.b,width:150,height:150}))}
